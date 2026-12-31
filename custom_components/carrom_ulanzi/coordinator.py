@@ -13,12 +13,13 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .const import DOMAIN
+from .game import GAME_CARROM, detect_game
 
 _LOGGER = logging.getLogger(__name__)
 
 
 class CarromUlanziCoordinator(DataUpdateCoordinator[dict[str, Any]]):
-    """Polls Carrom live data from Firebase RTDB."""
+    """Polls the live data of a game (Carrom or Scheiß Paris)."""
 
     def __init__(
         self, hass: HomeAssistant, url: str, scan_interval: int
@@ -35,6 +36,11 @@ class CarromUlanziCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def url(self) -> str:
         return self._url
 
+    @property
+    def game(self) -> str:
+        """Game the current data belongs to."""
+        return detect_game(self.data) or GAME_CARROM
+
     async def _async_update_data(self) -> dict[str, Any]:
         session = async_get_clientsession(self.hass)
         try:
@@ -48,4 +54,4 @@ class CarromUlanziCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except UpdateFailed:
             raise
         except Exception as err:
-            raise UpdateFailed(f"Carrom fetch failed: {err}") from err
+            raise UpdateFailed(f"Live data fetch failed: {err}") from err

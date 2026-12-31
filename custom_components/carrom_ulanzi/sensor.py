@@ -15,6 +15,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_MQTT_PREFIX, DEFAULT_MQTT_PREFIX, DOMAIN
 from .coordinator import CarromUlanziCoordinator
+from .game import GAME_SCHEISS_PARIS, GAME_TITLES
 
 
 async def async_setup_entry(
@@ -34,11 +35,11 @@ async def async_setup_entry(
     )
 
 
-def _device_info(entry_id: str, prefix: str) -> DeviceInfo:
+def _device_info(entry_id: str, prefix: str, title: str) -> DeviceInfo:
     return DeviceInfo(
         identifiers={(DOMAIN, entry_id)},
-        name=f"Carrom Ulanzi ({prefix})",
-        manufacturer="Carrom App",
+        name=f"{title} Ulanzi ({prefix})",
+        manufacturer=f"{title} App",
         model="Awtrix MQTT Display",
     )
 
@@ -59,11 +60,12 @@ class CarromUlanziStatusSensor(
     ) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"carrom_ulanzi_{entry_id}_status"
-        self._attr_device_info = _device_info(entry_id, prefix)
+        self._title = GAME_TITLES[coordinator.game]
+        self._attr_device_info = _device_info(entry_id, prefix, self._title)
 
     @property
     def name(self) -> str:
-        return "Carrom Display Status"
+        return f"{self._title} Display Status"
 
     @property
     def native_value(self) -> str:
@@ -72,6 +74,10 @@ class CarromUlanziStatusSensor(
         data = self.coordinator.data
         if not data:
             return "Warte auf Daten"
+        if self.coordinator.game == GAME_SCHEISS_PARIS:
+            if data.get("finished"):
+                return "Beendet"
+            return "OK" if data.get("active") else "Keine Partie"
         if data.get("is_paused", False):
             return "Pausiert"
         return "OK"
@@ -79,6 +85,16 @@ class CarromUlanziStatusSensor(
     @property
     def extra_state_attributes(self) -> dict:
         data = self.coordinator.data or {}
+        if self.coordinator.game == GAME_SCHEISS_PARIS:
+            return {
+                "game_id": data.get("game_id"),
+                "round": data.get("round"),
+                "text": data.get("text"),
+                "players": data.get("players"),
+                "winner": data.get("winner"),
+                "loser": data.get("loser"),
+                "source_url": self.coordinator.url,
+            }
         return {
             "game_id": data.get("game_id"),
             "rounds_played": data.get("rounds_played"),
@@ -105,11 +121,12 @@ class CarromUlanziLastUpdateSensor(
     ) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"carrom_ulanzi_{entry_id}_last_update"
-        self._attr_device_info = _device_info(entry_id, prefix)
+        self._title = GAME_TITLES[coordinator.game]
+        self._attr_device_info = _device_info(entry_id, prefix, self._title)
 
     @property
     def name(self) -> str:
-        return "Carrom Letztes Update"
+        return f"{self._title} Letztes Update"
 
     @property
     def native_value(self) -> datetime | None:

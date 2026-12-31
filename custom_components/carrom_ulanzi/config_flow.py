@@ -49,6 +49,8 @@ from .const import (
     MIN_SCAN_INTERVAL,
 )
 
+from .game import GAME_APP_NAMES, GAME_TITLES, detect_game, normalize_url
+
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -63,8 +65,9 @@ class CarromUlanziConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            url = user_input[CONF_URL].strip()
+            url = normalize_url(user_input[CONF_URL])
             prefix = user_input[CONF_MQTT_PREFIX].strip()
+            game = None
 
             session = async_get_clientsession(self.hass)
             try:
@@ -73,7 +76,8 @@ class CarromUlanziConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         errors["base"] = "cannot_connect"
                     else:
                         data = await resp.json(content_type=None)
-                        if not isinstance(data, dict) or "scores" not in data:
+                        game = detect_game(data)
+                        if game is None:
                             errors["base"] = "invalid_data"
             except Exception:
                 _LOGGER.exception("Error connecting to %s", url)
@@ -83,11 +87,12 @@ class CarromUlanziConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(f"{url}_{prefix}")
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
-                    title=f"Carrom → {prefix}",
+                    title=f"{GAME_TITLES[game]} → {prefix}",
                     data={
                         CONF_URL: url,
                         CONF_MQTT_PREFIX: prefix,
                         CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
+                        CONF_APP_NAME: GAME_APP_NAMES[game],
                     },
                 )
 
@@ -127,6 +132,10 @@ class CarromUlanziOptionsFlow(config_entries.OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         if user_input is not None:
+            user_input = {
+                **user_input,
+                CONF_URL: normalize_url(user_input[CONF_URL]),
+            }
             return self.async_create_entry(title="", data=user_input)
 
         opts = {**self.config_entry.data, **self.config_entry.options}

@@ -5,7 +5,7 @@
 <h1 align="center">Carrom Ulanzi Display</h1>
 
 <p align="center">
-  Home Assistant Integration — Carrom-Spielstände auf dem Ulanzi/Awtrix Pixel-Display
+  Home Assistant Integration — Spielstände von Carrom und Scheiß Paris auf dem Ulanzi/Awtrix Pixel-Display
 </p>
 
 <p align="center">
@@ -18,6 +18,7 @@
 
 ## Features
 
+- **Zwei Spiele**: Carrom und [Scheiß Paris](https://github.com/zauberflo/scheiss-paris), automatisch an den Daten erkannt
 - **Lauftext** mit aktuellen Spielerständen auf dem Awtrix-Display
 - **Farbig**: Führender grün, Spieler mit den wenigsten Punkten konfigurierbar, übrige weiß, Rundeninfo orange
 - **Regenbogen-Modus** optional aktivierbar
@@ -31,7 +32,7 @@
 - Home Assistant **2024.1.0+**
 - **MQTT-Integration** in HA eingerichtet und verbunden
 - **Awtrix 3** Firmware (≥ 0.90) auf dem Ulanzi-Display, per MQTT verbunden
-- Firebase Realtime Database URL mit Carrom-Livedaten
+- Live-URL von Carrom oder Scheiß Paris
 
 ---
 
@@ -60,9 +61,18 @@
 
 | Feld | Beschreibung |
 |------|-------------|
-| **Firebase URL** | Standard: `https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app/live_api.json` |
+| **Live-URL oder Tischcode** | Carrom-Standard: `https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app/live_api.json` |
 | **Awtrix MQTT-Prefix** | Der MQTT-Topic-Prefix deines Awtrix-Geräts (z.B. `awtrix_a1b2c3`) |
 | **Abfrageintervall** | Wie oft die Daten abgefragt werden (Standard: 30s) |
+
+### Scheiß Paris anzeigen
+
+Einen weiteren Eintrag über **Integration hinzufügen** anlegen und als URL eintragen:
+
+- **Tisch ohne Passwort:** der Tischcode genügt (z. B. `jass-wolfurt-7`)
+- **Tisch mit Passwort:** die ganze Adresse aus der App (Tisch → „Live-API für Anzeigen“). Sie ändert sich mit jedem Passwortwechsel.
+
+Carrom und Scheiß Paris können gleichzeitig auf demselben Display laufen.
 
 ---
 
@@ -80,9 +90,9 @@ Nach der Einrichtung unter **Einstellungen** → **Geräte & Dienste** → **Car
 
 | Option | Standard | Beschreibung |
 |--------|----------|--------------|
-| Firebase URL | `…/live_api.json` | Datenquelle (änderbar) |
+| Live-URL oder Tischcode | `…/live_api.json` | Datenquelle (änderbar) |
 | MQTT-Prefix | `awtrix` | Topic-Prefix des Awtrix-Geräts |
-| App-Name | `carrom` | Name der Custom App auf dem Display |
+| App-Name | `carrom` / `scheissparis` | Name der Custom App auf dem Display |
 | Abfrageintervall | 30s | Polling-Frequenz (5–3600s) |
 | Scrollgeschwindigkeit | 100% | Awtrix Scroll-Speed |
 | Anzeigedauer | 15s | Wie lange die App pro Zyklus angezeigt wird |
@@ -94,14 +104,16 @@ Nach der Einrichtung unter **Einstellungen** → **Geräte & Dienste** → **Car
 | Icon | *(leer)* | Awtrix-Icon-Name oder -ID |
 | Text bei Spielpause | `Rauchpause` | Lauftext auf dem Display, solange `is_paused` true ist |
 
+Bei Scheiß Paris kommen Text und Farben fertig aus der App. Die Farboptionen und der Pausentext gelten dort nicht, Regenbogen, Icon und Scrollgeschwindigkeit schon. Die Anzeigedauer richtet sich nach der Textlänge (einmal durchlaufen).
+
 ## Entities
 
 | Entity | Typ | Beschreibung |
 |--------|-----|-------------|
-| `sensor.carrom_display_status` | Sensor | OK / Pausiert / Fehler / Warte auf Daten |
+| `sensor.carrom_display_status` | Sensor | OK / Pausiert / Fehler / Warte auf Daten; bei Scheiß Paris OK / Beendet / Keine Partie / Fehler |
 | `sensor.carrom_letztes_update` | Sensor | Timestamp des letzten Daten-Updates |
 
-Der Status-Sensor hat zusätzliche Attribute: `game_id`, `rounds_played`, `target`, `mode`, `source_url`.
+Der Status-Sensor hat zusätzliche Attribute: `game_id`, `rounds_played`, `target`, `mode`, `source_url`. Bei Scheiß Paris: `game_id`, `round`, `text`, `players`, `winner`, `loser`, `source_url`.
 
 ---
 
@@ -124,9 +136,17 @@ Bei Spielende erscheint eine Notification:
 Flo gewinnt mit 77 Punkten!
 ```
 
+### Scheiß Paris
+
+```
+R7 Anna +2  Dora +1  Ben 0  Chris -3
+```
+
+Striche sind grün, Säcke rot. Bei Spielende erscheint eine Notification, das Ergebnis bleibt noch 10 Minuten stehen. Ohne laufende Partie, oder wenn sich 6 Stunden nichts getan hat, verschwindet die App vom Display.
+
 ## Datenformat
 
-Die Firebase-URL muss ein JSON-Objekt in diesem Format liefern:
+Das Format von Scheiß Paris steht in [dessen README](https://github.com/zauberflo/scheiss-paris#3-live-api-für-anzeigen-ulanzi--awtrix). Für Carrom muss die URL ein JSON-Objekt in diesem Format liefern:
 
 ```json
 {

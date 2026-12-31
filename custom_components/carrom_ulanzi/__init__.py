@@ -8,9 +8,11 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 
 from .const import (
+    CONF_APP_NAME,
     CONF_MQTT_PREFIX,
     CONF_SCAN_INTERVAL,
     CONF_URL,
+    DEFAULT_APP_NAME,
     DEFAULT_MQTT_PREFIX,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -32,7 +34,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     scan_interval = int(opts.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
 
     coordinator = CarromUlanziCoordinator(hass, url, scan_interval)
-    display = AwtrixDisplay(hass, prefix)
+    display = AwtrixDisplay(
+        hass, prefix, opts.get(CONF_APP_NAME, DEFAULT_APP_NAME)
+    )
 
     @callback
     def _on_update() -> None:
@@ -42,7 +46,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 display.async_update(coordinator.data, opts)
             )
 
-    coordinator.async_add_listener(_on_update)
+    entry.async_on_unload(coordinator.async_add_listener(_on_update))
 
     await coordinator.async_config_entry_first_refresh()
 

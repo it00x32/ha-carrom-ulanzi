@@ -1,7 +1,7 @@
 {
   "domain": "carrom_ulanzi",
   "name": "Carrom Ulanzi Display",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "documentation": "https://github.com/it00x32/ha-carrom-ulanzi",
   "issue_tracker": "https://github.com/it00x32/ha-carrom-ulanzi/issues",
   "codeowners": ["@it00x32"],

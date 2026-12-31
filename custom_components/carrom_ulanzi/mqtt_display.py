@@ -1,8 +1,9 @@
-"""Awtrix MQTT display publisher for Carrom scores."""
+"""Awtrix MQTT display publisher for game scores."""
 from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import Any
 
 from homeassistant.components.mqtt import async_publish
@@ -30,21 +31,26 @@ from .const import (
     DEFAULT_PAUSE_TEXT,
     DEFAULT_SCROLL_SPEED,
     DEFAULT_TEXT_COLOR,
+    FINISHED_VISIBLE_SECONDS,
+    STALE_AFTER_SECONDS,
 )
+from .game import GAME_SCHEISS_PARIS, detect_game
 
 _LOGGER = logging.getLogger(__name__)
 
 
 class AwtrixDisplay:
-    """Formats Carrom scores and publishes them to an Awtrix device via MQTT."""
+    """Formats game scores and publishes them to an Awtrix device via MQTT."""
 
-    def __init__(self, hass: HomeAssistant, prefix: str) -> None:
+    def __init__(self, hass: HomeAssistant, prefix: str, app_name: str) -> None:
         self._hass = hass
         self._prefix = prefix
-        self._app_name = DEFAULT_APP_NAME
+        self._app_name = app_name
         self._last_game_id: str | None = None
         self._winner_notified = False
         self._last_round = 0
+        self._running_game_id: str | None = None
+        self._visible = True
 
     def _opt(self, options: dict, key: str, default: Any) -> Any:
         return options.get(key, default)
@@ -58,6 +64,10 @@ class AwtrixDisplay:
 
         self._app_name = self._opt(options, CONF_APP_NAME, DEFAULT_APP_NAME)
         topic = f"{self._prefix}/custom/{self._app_name}"
+
+        if detect_game(data) == GAME_SCHEISS_PARIS:
+            await self._update_scheiss_paris(topic, data, options)
+            return
 
         game_id = data.get("game_id")
         if game_id != self._last_game_id:
@@ -80,6 +90,80 @@ class AwtrixDisplay:
         await async_publish(self._hass, topic, json.dumps(payload))
 
         await self._check_events(names, scores, rounds_played, target, options)
+
+    async def _update_scheiss_paris(
+        self, topic: str, data: dict[str, Any], options: dict[str, Any]
+    ) -> None:
+        """Show the score the Scheiß Paris app has already formatted."""
+        if self._scheiss_paris_visible(data):
+            payload = self._build_scheiss_paris_payload(data, options)
+            await async_publish(self._hass, topic, json.dumps(payload))
+            self._visible = True
+        elif self._visible:
+            await async_publish(self._hass, topic, "")
+            self._visible = False
+
+        game_id = data.get("game_id")
+        if data.get("finished"):
+            # Only announce games seen running, so that a restart of Home
+            # Assistant does not announce an old result again.
+            if game_id is not None and game_id == self._running_game_id:
+                self._running_game_id = None
+                await self._notify_result(data, options)
+        elif data.get("active"):
+            self._running_game_id = game_id
+
+    @staticmethod
+    def _scheiss_paris_visible(data: dict[str, Any]) -> bool:
+        """Hide the app without a game, after the end and when abandoned."""
+        if not data.get("game_id") or not data.get("text"):
+            return False
+        try:
+            age = time.time() - int(data["last_update"]) / 1000
+        except (KeyError, TypeError, ValueError):
+            age = 0
+        if data.get("active"):
+            return age < STALE_AFTER_SECONDS
+        return bool(data.get("finished")) and age < FINISHED_VISIBLE_SECONDS
+
+    @staticmethod
+    def _awtrix_text(data: dict[str, Any]) -> Any:
+        """Coloured fragments from the API, or the plain text as fallback."""
+        awtrix = data.get("awtrix")
+        if isinstance(awtrix, dict) and awtrix.get("text"):
+            return awtrix["text"]
+        return data["text"]
+
+    def _build_scheiss_paris_payload(
+        self, data: dict[str, Any], options: dict[str, Any]
+    ) -> dict[str, Any]:
+        if self._opt(options, CONF_RAINBOW, DEFAULT_RAINBOW):
+            payload: dict[str, Any] = {"text": data["text"], "rainbow": True}
+        else:
+            payload = {"text": self._awtrix_text(data)}
+        # Long player lists: scroll through once instead of cutting off
+        payload["repeat"] = 1
+        payload["scrollSpeed"] = int(
+            self._opt(options, CONF_SCROLL_SPEED, DEFAULT_SCROLL_SPEED)
+        )
+        payload["duration"] = int(self._opt(options, CONF_DURATION, DEFAULT_DURATION))
+        payload["lifetime"] = DEFAULT_LIFETIME
+        payload["pushIcon"] = 2
+        icon = self._opt(options, CONF_ICON, DEFAULT_ICON)
+        if icon:
+            payload["icon"] = icon
+        return payload
+
+    async def _notify_result(
+        self, data: dict[str, Any], options: dict[str, Any]
+    ) -> None:
+        notify = {"text": self._awtrix_text(data), "repeat": 1, "duration": 10}
+        icon = self._opt(options, CONF_ICON, DEFAULT_ICON)
+        if icon:
+            notify["icon"] = icon
+        await async_publish(
+            self._hass, f"{self._prefix}/notify", json.dumps(notify)
+        )
 
     def _build_pause_payload(self, options: dict[str, Any]) -> dict[str, Any]:
         """Show configurable text while the Carrom game is paused."""
