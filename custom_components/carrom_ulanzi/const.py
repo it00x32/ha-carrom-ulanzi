@@ -20,6 +20,10 @@ DEFAULT_URL = (
     "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app"
     "/live_api.json"
 )
+SCHEISS_PARIS_LIVE_URL = (
+    "https://scheiss-paris-default-rtdb.europe-west1.firebasedatabase.app"
+    "/live_api/{}.json"
+)
 DEFAULT_SCAN_INTERVAL = 30
 DEFAULT_MQTT_PREFIX = "awtrix"
 DEFAULT_APP_NAME = "carrom"
@@ -33,6 +37,10 @@ DEFAULT_DURATION = 15
 DEFAULT_ICON = ""
 DEFAULT_PAUSE_TEXT = "Rauchpause"
 DEFAULT_LIFETIME = 120
+
+# Scheiß Paris: how long a finished game / an abandoned game stays visible
+FINISHED_VISIBLE_SECONDS = 10 * 60
+STALE_AFTER_SECONDS = 6 * 60 * 60
 
 MIN_SCAN_INTERVAL = 5
 MAX_SCAN_INTERVAL = 3600

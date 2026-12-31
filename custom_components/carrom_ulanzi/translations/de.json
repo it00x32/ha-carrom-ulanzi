@@ -3,17 +3,17 @@
     "step": {
       "user": {
         "title": "Carrom Ulanzi Display einrichten",
-        "description": "Firebase-URL, MQTT-Prefix des Awtrix-Geräts und Abfrageintervall eingeben.",
+        "description": "Live-URL von Carrom oder Scheiß Paris eingeben, dazu MQTT-Prefix des Awtrix-Geräts und Abfrageintervall. Das Spiel wird automatisch erkannt. Bei Scheiß Paris ohne Tisch-Passwort genügt der Tischcode.",
         "data": {
-          "url": "Firebase URL",
+          "url": "Live-URL oder Scheiß-Paris-Tischcode",
           "mqtt_prefix": "Awtrix MQTT-Prefix",
           "scan_interval": "Abfrageintervall (Sekunden)"
         }
       }
     },
     "error": {
-      "cannot_connect": "Verbindung zur Firebase-URL fehlgeschlagen.",
-      "invalid_data": "Die URL liefert keine gültigen Carrom-Daten."
+      "cannot_connect": "Verbindung zur Live-URL fehlgeschlagen.",
+      "invalid_data": "Die URL liefert keine gültigen Carrom- oder Scheiß-Paris-Daten."
     },
     "abort": {
       "already_configured": "Diese Kombination (URL + Prefix) ist bereits eingerichtet."
@@ -24,7 +24,7 @@
       "init": {
         "title": "Carrom Ulanzi Display — Einstellungen",
         "data": {
-          "url": "Firebase URL",
+          "url": "Live-URL oder Scheiß-Paris-Tischcode",
           "mqtt_prefix": "Awtrix MQTT-Prefix",
           "app_name": "App-Name auf dem Display",
           "scan_interval": "Abfrageintervall (Sekunden)",

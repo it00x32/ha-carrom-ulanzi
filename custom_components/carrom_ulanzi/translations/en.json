@@ -3,17 +3,17 @@
     "step": {
       "user": {
         "title": "Set up Carrom Ulanzi Display",
-        "description": "Enter the Firebase URL, Awtrix MQTT prefix, and polling interval.",
+        "description": "Enter the live URL of Carrom or Scheiß Paris, the Awtrix MQTT prefix, and the polling interval. The game is detected automatically. For Scheiß Paris tables without a password the table code is enough.",
         "data": {
-          "url": "Firebase URL",
+          "url": "Live URL or Scheiß Paris table code",
           "mqtt_prefix": "Awtrix MQTT prefix",
           "scan_interval": "Polling interval (seconds)"
         }
       }
     },
     "error": {
-      "cannot_connect": "Could not connect to the Firebase URL.",
-      "invalid_data": "The URL does not return valid Carrom data."
+      "cannot_connect": "Could not connect to the live URL.",
+      "invalid_data": "The URL does not return valid Carrom or Scheiß Paris data."
     },
     "abort": {
       "already_configured": "This URL + prefix combination is already configured."
@@ -24,7 +24,7 @@
       "init": {
         "title": "Carrom Ulanzi Display — Settings",
         "data": {
-          "url": "Firebase URL",
+          "url": "Live URL or Scheiß Paris table code",
           "mqtt_prefix": "Awtrix MQTT prefix",
           "app_name": "App name on the display",
           "scan_interval": "Polling interval (seconds)",
